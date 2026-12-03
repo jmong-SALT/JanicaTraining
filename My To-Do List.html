@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My To-Do List</title>
+<style>
+:root{--bg:#FFB6C1;--card:#fff;--text:#1f2328;--muted:#7a7f87;--line:#e6e4dd;--accent:#3b6df0;--accent-text:#fff;--danger:#d64545;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--card:#1f2329;--text:#e9eaec;--muted:#8b919a;--line:#2e333b;--accent:#6b93ff;--accent-text:#0d1220;--danger:#ff7a7a}}
+:root[data-theme="dark"]{--bg:#16181c;--card:#1f2329;--text:#e9eaec;--muted:#8b919a;--line:#2e333b;--accent:#6b93ff;--accent-text:#0d1220;--danger:#ff7a7a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%}
+main{max-width:960px;margin:0 auto;padding:32px 16px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:720px){main{grid-template-columns:1fr}.notes{order:2}}
+.notes h2{font-size:1.6rem;margin:0 0 4px}
+textarea{width:100%;min-height:340px;resize:vertical;padding:14px;font:inherit;line-height:1.5;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+.add{display:flex;gap:8px;margin-bottom:16px}
+input[type=text]{flex:1;min-width:0;padding:12px 14px;font-size:1rem;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer}
+.addbtn{padding:0 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+li input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+li span{flex:1;word-break:break-word}
+li.done span{text-decoration:line-through;color:var(--muted)}
+.del{border:0;background:none;color:var(--muted);font-size:1.3rem;line-height:1;padding:4px 8px}
+.del:hover{color:var(--danger)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);font-size:.9rem}
+.clear{border:0;background:none;color:var(--muted);text-decoration:underline}
+</style>
+</head>
+<body>
+<main>
+    <aside class="notes">
+    <h2>Notes</h2>
+    <p class="sub">Write anything. It saves automatically.</p>
+    <textarea id="notes" placeholder="Start typing…"></textarea>
+  </aside>
+  <section class="tasks">
+  <h1>My To-Do List</h1>
+  <p class="sub" id="date"></p>
+  <div class="add">
+    <input type="text" id="new" placeholder="Add a task…" maxlength="200" autocomplete="off">
+    <button class="addbtn" id="addBtn">Add</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-f="all">All</button>
+    <button class="tab" data-f="active">Active</button>
+    <button class="tab" data-f="done">Done</button>
+  </div>
+  <ul id="list"></ul>
+  <footer><span id="count"></span><button class="clear" id="clear">Clear completed</button></footer>
+</section>
+</main>
+<script>
+var KEY="todo-tasks", tasks=[], filter="all";
+try{var s=localStorage.getItem(KEY); if(s) tasks=JSON.parse(s)||[];}catch(e){tasks=[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){}}
+var list=document.getElementById("list"), input=document.getElementById("new");
+document.getElementById("date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+function render(){
+  var shown=tasks.filter(function(t){return filter==="all"||(filter==="done")===t.done;});
+  list.innerHTML="";
+  if(!shown.length){list.innerHTML='<li class="empty">'+(tasks.length?"Nothing here.":"No tasks yet. Add one above!")+'</li>';}
+  shown.forEach(function(t){
+    var li=document.createElement("li"); if(t.done) li.className="done";
+    var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=t.done;
+    cb.onchange=function(){t.done=cb.checked;save();render();};
+    var sp=document.createElement("span"); sp.textContent=t.text;
+    var d=document.createElement("button"); d.className="del"; d.textContent="×"; d.setAttribute("aria-label","Delete task");
+    d.onclick=function(){tasks=tasks.filter(function(x){return x!==t;});save();render();};
+    li.append(cb,sp,d); list.appendChild(li);
+  });
+  var left=tasks.filter(function(t){return !t.done;}).length;
+  document.getElementById("count").textContent=left+(left===1?" task left":" tasks left");
+}
+function add(){
+  var v=input.value.trim(); if(!v) return;
+  tasks.unshift({id:Date.now(),text:v,done:false}); input.value=""; save(); render();
+}
+document.getElementById("addBtn").onclick=add;
+input.addEventListener("keydown",function(e){if(e.key==="Enter") add();});
+document.getElementById("clear").onclick=function(){tasks=tasks.filter(function(t){return !t.done;});save();render();};
+document.getElementById("tabs").onclick=function(e){
+  var f=e.target.dataset.f; if(!f) return; filter=f;
+  document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b===e.target);});
+  render();
+};
+render();
+var notes=document.getElementById("notes"), nt;
+try{notes.value=localStorage.getItem("todo-notes")||"";}catch(e){}
+notes.addEventListener("input",function(){
+  clearTimeout(nt);
+  nt=setTimeout(function(){try{localStorage.setItem("todo-notes",notes.value);}catch(e){}},300);
+});
+</script>
+</body>
+</html>
